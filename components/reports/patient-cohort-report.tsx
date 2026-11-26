@@ -9,6 +9,12 @@ import {
   buildPatientReport,
   defaultPatientReportFilters,
   endoscopySummary,
+  familyHistoryReportRows,
+  firstLastLabs,
+  formatMonthSpan,
+  ibdRelativeToPregnancy,
+  labResultText,
+  labTestLabel,
   pregnancySummary,
   relapseSummary,
   showText,
@@ -27,12 +33,24 @@ import {
   StatusBadge,
 } from "@/components/ui/core";
 
+const REPORTS = [
+  ["summary", "Patient summary"],
+  ["family", "Family history of IBD"],
+  ["labs", "Lab investigations"],
+  ["pregnancy", "Pregnancy"],
+  ["surgery", "Surgical details"],
+  ["relapse", "Relapse details"],
+] as const;
+
+type ReportKind = (typeof REPORTS)[number][0];
+
 export function PatientCohortReport() {
   const { patients, records } = useDemoStore();
   const [filters, setFilters] = useState<PatientReportFilters>(
     defaultPatientReportFilters,
   );
   const [exporting, setExporting] = useState(false);
+  const [report, setReport] = useState<ReportKind>("summary");
   const cities = useMemo(
     () => Array.from(new Set(patients.map((patient) => patient.city))).sort(),
     [patients],
@@ -70,7 +88,7 @@ export function PatientCohortReport() {
       <PageHeader
         eyebrow="Operator report"
         title="Patient report"
-        description="Filter the cohort, review each matching patient, and download the same result as an Excel workbook."
+        description="Filter the cohort, open a report, and download every report as its own sheet in one Excel workbook."
         actions={
           <Button onClick={exportExcel} disabled={exporting || !results.length}>
             <Download className="size-4" />
@@ -230,17 +248,40 @@ export function PatientCohortReport() {
         {patients.filter((patient) => !patient.archived).length} patients
       </p>
 
+      <div className="mb-4 flex flex-wrap gap-2">
+        {REPORTS.map(([kind, label]) => (
+          <Button
+            key={kind}
+            size="sm"
+            variant={report === kind ? "primary" : "secondary"}
+            onClick={() => setReport(kind)}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
+
       {!results.length ? (
         <EmptyState
           title="No patients match"
           description="Clear a filter or widen the age and follow-up dates."
         />
-      ) : (
+      ) : report === "summary" ? (
         <div className="space-y-4">
           {results.map((entry) => (
             <PatientReportCard key={entry.patient.id} entry={entry} />
           ))}
         </div>
+      ) : report === "family" ? (
+        <FamilyHistoryReport entries={results} />
+      ) : report === "labs" ? (
+        <LabReport entries={results} />
+      ) : report === "pregnancy" ? (
+        <PregnancyReport entries={results} />
+      ) : report === "surgery" ? (
+        <SurgeryReport entries={results} />
+      ) : (
+        <RelapseReport entries={results} />
       )}
     </div>
   );
@@ -300,6 +341,11 @@ function PatientReportCard({ entry }: { entry: PatientReportEntry }) {
     ["Diagnosis date", formatDate(patient.diagnosisDate)],
     ["Age at diagnosis", String(patient.ageAtDiagnosis)],
     ["Disease duration", `${patient.diseaseDurationYears} years`],
+    ["Duration of illness", showText(formatMonthSpan(entry.illnessDurationMonths))],
+    [
+      "Duration of follow-up",
+      showText(formatMonthSpan(entry.followUpDurationMonths)),
+    ],
     ["Extent", patient.diseaseExtent],
     ["Severity", patient.severity],
     ["Clinical status", patient.status],
@@ -473,6 +519,307 @@ function PatientReportCard({ entry }: { entry: PatientReportEntry }) {
           </div>
         )}
       </Section>
+    </Card>
+  );
+}
+
+function FamilyHistoryReport({ entries }: { entries: PatientReportEntry[] }) {
+  const rows = familyHistoryReportRows(entries);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">
+        Family history of IBD, and whether the diagnosis year falls before or after each pregnancy.
+      </p>
+      <DataTable
+        headers={[
+          "UC ID",
+          "Name",
+          "Gender",
+          "Family history of IBD",
+          "Diagnosis date",
+          "Pregnancy",
+          "Year",
+          "IBD relative to pregnancy",
+          "Activity at conception",
+          "Course during pregnancy",
+          "Course after year 1",
+          "Course after year 2",
+        ]}
+        rows={rows.map((row) => [
+          row.id,
+          row.name,
+          row.gender,
+          row.familyHistory,
+          formatDate(row.diagnosisDate),
+          showText(row.pregnancyNumber),
+          showText(row.pregnancyYear),
+          showText(row.ibdRelativeToPregnancy),
+          showText(row.activity),
+          showText(row.courseDuringPregnancy),
+          showText(row.courseAfterYear1),
+          showText(row.courseAfterYear2),
+        ])}
+        empty="No patients match."
+      />
+    </div>
+  );
+}
+
+function LabReport({ entries }: { entries: PatientReportEntry[] }) {
+  const rows = entries.flatMap((entry) =>
+    firstLastLabs(entry.labs).map(({ which, record }) => [
+      entry.patient.id,
+      entry.patient.name,
+      which,
+      formatDate(record.date),
+      showText(record.category),
+      labTestLabel(record),
+      showText(labResultText(record)),
+      showText(record.unit),
+      showText(record.cmvMethod),
+      showText(record.remarks),
+    ]),
+  );
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">
+        First and last laboratory date for each patient. A single date is marked Only.
+      </p>
+      <DataTable
+        headers={[
+          "UC ID",
+          "Name",
+          "Which",
+          "Date",
+          "Category",
+          "Test",
+          "Result",
+          "Unit",
+          "CMV method",
+          "Remarks",
+        ]}
+        rows={rows}
+        empty="No laboratory results recorded for these patients."
+      />
+    </div>
+  );
+}
+
+function PregnancyReport({ entries }: { entries: PatientReportEntry[] }) {
+  const rows = entries.flatMap((entry) =>
+    entry.pregnancies.map((record) => {
+      const item = pregnancySummary(record);
+      return [
+        entry.patient.id,
+        entry.patient.name,
+        showText(item.number),
+        showText(item.year),
+        showText(
+          ibdRelativeToPregnancy(entry.patient.diagnosisDate, item.year),
+        ),
+        showText(item.durationWeeks),
+        showText(item.activity),
+        showText(item.course),
+        showText(item.outcome),
+        showText(item.courseAfterYear1),
+        showText(item.courseAfterYear2),
+        showText(item.malformation),
+        showText(item.malformationDetail),
+        item.infantWeight === undefined ? "—" : `${item.infantWeight} kg`,
+        showText(item.remarks),
+      ];
+    }),
+  );
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">
+        One row for each recorded pregnancy.
+      </p>
+      <DataTable
+        headers={[
+          "UC ID",
+          "Name",
+          "Pregnancy",
+          "Year",
+          "IBD relative to pregnancy",
+          "Weeks",
+          "Activity",
+          "Course",
+          "Outcome",
+          "Course after year 1",
+          "Course after year 2",
+          "Malformation",
+          "Malformation detail",
+          "Infant weight",
+          "Remarks",
+        ]}
+        rows={rows}
+        empty="No pregnancies recorded for these patients."
+      />
+    </div>
+  );
+}
+
+function SurgeryReport({ entries }: { entries: PatientReportEntry[] }) {
+  const operations = entries.flatMap((entry) =>
+    entry.surgeries.map((record) => [
+      entry.patient.id,
+      entry.patient.name,
+      formatDate(record.date),
+      showText(record.stage),
+      showText(record.indication),
+      showText(record.hospitalStayDays),
+      showText(record.surgicalComplications || record.outcome),
+    ]),
+  );
+  const pouches = entries.flatMap((entry) =>
+    entry.ipaa.map((record) => [
+      entry.patient.id,
+      entry.patient.name,
+      formatDate(record.date),
+      showText(record.pouchType),
+      showText(record.daytimeContinence),
+      showText(record.nighttimeContinence),
+      showText(record.stoolFrequencyDay),
+      showText(record.stoolFrequencyNight),
+      showText(record.incontinence),
+      showText(record.treatment),
+      showText(record.remarks),
+    ]),
+  );
+  return (
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <h2 className="text-sm font-bold text-teal-800">Operations</h2>
+        <DataTable
+          headers={[
+            "UC ID",
+            "Name",
+            "Date",
+            "Stage",
+            "Indication",
+            "Hospital stay (days)",
+            "Complications",
+          ]}
+          rows={operations}
+          empty="No operations recorded for these patients."
+        />
+      </div>
+      <div className="space-y-3">
+        <h2 className="text-sm font-bold text-teal-800">IPAA</h2>
+        <DataTable
+          headers={[
+            "UC ID",
+            "Name",
+            "Date",
+            "Pouch type",
+            "Daytime continence",
+            "Nighttime continence",
+            "Stools / day",
+            "Stools / night",
+            "Incontinence",
+            "Treatment",
+            "Remarks",
+          ]}
+          rows={pouches}
+          empty="No IPAA records for these patients."
+        />
+      </div>
+    </div>
+  );
+}
+
+function RelapseReport({ entries }: { entries: PatientReportEntry[] }) {
+  const rows = entries.flatMap((entry) =>
+    entry.relapses.map((record) => {
+      const item = relapseSummary(record);
+      return [
+        entry.patient.id,
+        entry.patient.name,
+        formatDate(item.date),
+        showText(item.cause),
+        item.admissionDays
+          ? `${showText(item.admission)} · ${item.admissionDays} days`
+          : showText(item.admission),
+        showText(item.steroid),
+        showText(item.oralSteroid),
+        showText(item.ivSteroid),
+        item.infectionType
+          ? `${showText(item.infection)} · ${item.infectionType}`
+          : showText(item.infection),
+        item.rescueType
+          ? `${showText(item.rescue)} · ${item.rescueType}`
+          : showText(item.rescue),
+        showText(item.outcome),
+        showText(item.colectomy),
+        showText(item.death),
+        showText(item.remarks),
+      ];
+    }),
+  );
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">Every recorded relapse.</p>
+      <DataTable
+        headers={[
+          "UC ID",
+          "Name",
+          "Date",
+          "Cause",
+          "Admission",
+          "Steroid",
+          "Oral steroid",
+          "IV steroid",
+          "Infection",
+          "Rescue",
+          "Outcome",
+          "Colectomy",
+          "Death",
+          "Remarks",
+        ]}
+        rows={rows}
+        empty="No relapses recorded for these patients."
+      />
+    </div>
+  );
+}
+
+function DataTable({
+  headers,
+  rows,
+  empty,
+}: {
+  headers: string[];
+  rows: (string | number)[][];
+  empty: string;
+}) {
+  if (!rows.length) {
+    return <p className="text-sm text-slate-500">{empty}</p>;
+  }
+  return (
+    <Card className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-slate-50 text-[11px] uppercase text-slate-500">
+          <tr>
+            {headers.map((label) => (
+              <th key={label} className="whitespace-nowrap px-3 py-2 font-semibold">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index} className="border-t border-slate-100">
+              {row.map((value, cellIndex) => (
+                <td key={headers[cellIndex]} className="px-3 py-2 align-top">
+                  {value}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   );
 }

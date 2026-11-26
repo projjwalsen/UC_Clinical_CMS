@@ -16,6 +16,7 @@ export function EimForm({
   patientId,
   visits,
   lastAssessment,
+  editingRecords,
   onCancel,
   onSave,
   onSaveAndContinue,
@@ -24,15 +25,24 @@ export function EimForm({
   patientId: string;
   visits: Visit[];
   lastAssessment?: EIMRecord[] | null;
+  editingRecords?: EIMRecord[] | null;
   onCancel: () => void;
   onSave: (records: EIMRecord[]) => void;
   onSaveAndContinue?: (records: EIMRecord[]) => void;
   continueHint?: string | null;
 }) {
   const defaultVisitId = visits[0]?.id ?? "";
+  const source = editingRecords?.length
+    ? editingRecords
+    : (lastAssessment ?? null);
   const [form, setForm] = useState<EimFormState>(() =>
-    buildEimFormState(lastAssessment ?? null, defaultVisitId),
+    buildEimFormState(source, defaultVisitId),
   );
+  const existingIds = editingRecords?.length
+    ? Object.fromEntries(
+        editingRecords.map((record) => [record.manifestation, record.id]),
+      )
+    : undefined;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const assessmentId = useMemo(
     () => `EIM-${patientId}-${Date.now()}`,
@@ -65,7 +75,12 @@ export function EimForm({
 
   const submit = (andContinue = false) => {
     if (!validate()) return;
-    const records = eimFormToRecords(form, patientId, assessmentId);
+    const records = eimFormToRecords(
+      form,
+      patientId,
+      assessmentId,
+      existingIds,
+    );
     if (andContinue && onSaveAndContinue) onSaveAndContinue(records);
     else onSave(records);
   };

@@ -5,6 +5,7 @@ import { FormSaveActions } from "@/components/forms/form-save-actions";
 import {
   buildImagingFormState,
   imagingFormToRecord,
+  imagingRecordToFormState,
   type ImagingFormState,
 } from "@/lib/imaging-utils";
 import { Field, Input, Select, Textarea } from "@/components/ui/core";
@@ -13,6 +14,7 @@ import type { ImagingRecord, Visit } from "@/types/clinical";
 export function ImagingForm({
   patientId,
   visits,
+  editingRecord,
   onCancel,
   onSave,
   onSaveAndContinue,
@@ -20,14 +22,20 @@ export function ImagingForm({
 }: {
   patientId: string;
   visits: Visit[];
+  editingRecord?: ImagingRecord | null;
   onCancel: () => void;
   onSave: (record: ImagingRecord) => void;
   onSaveAndContinue?: (record: ImagingRecord) => void;
   continueHint?: string | null;
 }) {
   const defaultVisitId = visits[0]?.id ?? "";
+  const [recordId] = useState(
+    () => editingRecord?.id ?? `IMG-${patientId}-${Date.now()}`,
+  );
   const [form, setForm] = useState<ImagingFormState>(() =>
-    buildImagingFormState(defaultVisitId),
+    editingRecord
+      ? imagingRecordToFormState(editingRecord)
+      : buildImagingFormState(defaultVisitId),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -51,11 +59,7 @@ export function ImagingForm({
 
   const submit = (andContinue = false) => {
     if (!validate()) return;
-    const record = imagingFormToRecord(
-      form,
-      patientId,
-      `IMG-${patientId}-${Date.now()}`,
-    );
+    const record = imagingFormToRecord(form, patientId, recordId);
     if (andContinue && onSaveAndContinue) onSaveAndContinue(record);
     else onSave(record);
   };

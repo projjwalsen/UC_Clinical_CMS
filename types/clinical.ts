@@ -250,6 +250,8 @@ export interface PregnancyRecord {
   infantBirthYear?: number;
   infantBirthWeightKg?: number;
   congenitalMalformation?: string;
+  /** Free text when congenital malformation is Yes. */
+  congenitalMalformationDetail?: string;
   infantLowBirthWeight?: string;
   infantSga?: string;
   remarks?: string;

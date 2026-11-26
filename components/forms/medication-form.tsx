@@ -6,6 +6,7 @@ import { FormSaveActions } from "@/components/forms/form-save-actions";
 import { MEDICATION_ROUTES, MEDICATION_STATUS } from "@/data/lookups";
 import {
   buildMedicationFormState,
+  buildMedicationFormStateFromRecords,
   emptyMedicationRow,
   medicationFormToRecords,
   type MedicationFormState,
@@ -17,6 +18,7 @@ import type { MedicationRecord, Visit } from "@/types/clinical";
 export function MedicationForm({
   patientId,
   visits,
+  initialRecords,
   onCancel,
   onSave,
   onSaveAndContinue,
@@ -24,6 +26,7 @@ export function MedicationForm({
 }: {
   patientId: string;
   visits: Visit[];
+  initialRecords?: MedicationRecord[] | null;
   onCancel: () => void;
   onSave: (records: MedicationRecord[]) => void;
   onSaveAndContinue?: (records: MedicationRecord[]) => void;
@@ -31,7 +34,9 @@ export function MedicationForm({
 }) {
   const defaultVisitId = visits[0]?.id ?? "";
   const [form, setForm] = useState<MedicationFormState>(() =>
-    buildMedicationFormState(defaultVisitId),
+    initialRecords?.length
+      ? buildMedicationFormStateFromRecords(initialRecords, defaultVisitId)
+      : buildMedicationFormState(defaultVisitId),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const batchId = useMemo(

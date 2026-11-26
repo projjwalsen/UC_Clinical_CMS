@@ -19,6 +19,7 @@ export type PregnancyRowState = {
   infantBirthYear: string;
   infantBirthWeightKg: string;
   congenitalMalformation: string;
+  congenitalMalformationDetail: string;
   infantLowBirthWeight: string;
   infantSga: string;
   remarks: string;
@@ -55,6 +56,7 @@ export function emptyPregnancyRow(pregnancyNumber: number): PregnancyRowState {
     infantBirthYear: "",
     infantBirthWeightKg: "",
     congenitalMalformation: "",
+    congenitalMalformationDetail: "",
     infantLowBirthWeight: "",
     infantSga: "",
     remarks: "",
@@ -96,6 +98,7 @@ export function pregnancyRecordToRow(record: PregnancyRecord): PregnancyRowState
     infantBirthYear: str(record.infantBirthYear),
     infantBirthWeightKg: str(record.infantBirthWeightKg),
     congenitalMalformation: record.congenitalMalformation ?? "",
+    congenitalMalformationDetail: record.congenitalMalformationDetail ?? "",
     infantLowBirthWeight: record.infantLowBirthWeight ?? "",
     infantSga: record.infantSga ?? "",
     remarks: pregnancyRemarks(record) ?? "",
@@ -164,6 +167,10 @@ export function pregnancyRowToRecord(
     infantBirthYear: num(row.infantBirthYear),
     infantBirthWeightKg: num(row.infantBirthWeightKg),
     congenitalMalformation: row.congenitalMalformation || undefined,
+    congenitalMalformationDetail:
+      row.congenitalMalformation === "Yes"
+        ? row.congenitalMalformationDetail || undefined
+        : undefined,
     infantLowBirthWeight: row.infantLowBirthWeight || undefined,
     infantSga: row.infantSga || undefined,
     remarks: row.remarks || undefined,

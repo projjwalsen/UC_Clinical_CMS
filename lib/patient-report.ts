@@ -17,10 +17,13 @@ import {
 import type {
   ClinicalRecords,
   EndoscopyRecord,
+  IPAARecord,
+  LaboratoryResult,
   OffspringRecord,
   Patient,
   PregnancyRecord,
   RelapseRecord,
+  SurgeryRecord,
   Visit,
 } from "@/types/clinical";
 
@@ -66,12 +69,19 @@ export type PatientReportEntry = {
   patient: Patient;
   lastVisit: Visit | null;
   followUpDate: string;
+  /** Stored illness duration, in months. */
+  illnessDurationMonths?: number;
+  /** Months from the first visit (or registration) to the latest follow-up. */
+  followUpDurationMonths?: number;
   pregnancies: PregnancyRecord[];
   mother: OffspringRecord | null;
   colonoscopies: EndoscopyRecord[];
   firstColonoscopy: EndoscopyRecord | null;
   lastColonoscopy: EndoscopyRecord | null;
+  labs: LaboratoryResult[];
   relapses: RelapseRecord[];
+  surgeries: SurgeryRecord[];
+  ipaa: IPAARecord[];
 };
 
 const byDate = <T extends { date: string }>(items: T[]) =>
@@ -99,10 +109,22 @@ function toEntry(patient: Patient, records: ClinicalRecords): PatientReportEntry
   const firstColonoscopy = colonoscopies[0] ?? null;
   const newest = colonoscopies.at(-1) ?? null;
   const lastVisit = visits.at(-1) ?? null;
+  const followUpDate = lastVisit?.date || patient.lastVisit;
+  const illnessDurationMonths =
+    lastVisit?.illnessDurationMonths ??
+    patient.illnessDurationMonths ??
+    (patient.diseaseDurationYears === undefined
+      ? undefined
+      : patient.diseaseDurationYears * 12);
   return {
     patient,
     lastVisit,
-    followUpDate: lastVisit?.date || patient.lastVisit,
+    followUpDate,
+    illnessDurationMonths,
+    followUpDurationMonths: wholeMonths(
+      visits[0]?.date || patient.registrationDate,
+      followUpDate,
+    ),
     pregnancies: records.pregnancies
       .filter((record) => record.patientId === patient.id)
       .sort(
@@ -120,8 +142,17 @@ function toEntry(patient: Patient, records: ClinicalRecords): PatientReportEntry
     firstColonoscopy,
     lastColonoscopy:
       newest && newest.id !== firstColonoscopy?.id ? newest : null,
+    labs: byDate(
+      records.labs.filter((record) => record.patientId === patient.id),
+    ),
     relapses: byDate(
       records.relapses.filter((record) => record.patientId === patient.id),
+    ),
+    surgeries: byDate(
+      records.surgeries.filter((record) => record.patientId === patient.id),
+    ),
+    ipaa: byDate(
+      records.ipaa.filter((record) => record.patientId === patient.id),
     ),
   };
 }
@@ -230,6 +261,7 @@ export function pregnancySummary(record: PregnancyRecord) {
     infantYear: record.infantBirthYear,
     infantWeight: record.infantBirthWeightKg,
     malformation: record.congenitalMalformation,
+    malformationDetail: record.congenitalMalformationDetail,
     lowBirthWeight: record.infantLowBirthWeight,
     sga: record.infantSga,
     remarks: pregnancyRemarks(record),
@@ -258,6 +290,7 @@ export function formatPregnancySummary(records: PregnancyRecord[]) {
         `Infant birth year: ${showText(item.infantYear)}`,
         `Infant birth weight (kg): ${showText(item.infantWeight)}`,
         `Congenital malformation: ${showText(item.malformation)}`,
+        `Malformation detail: ${showText(item.malformationDetail)}`,
         `Infant low birth weight: ${showText(item.lowBirthWeight)}`,
         `Infant SGA: ${showText(item.sga)}`,
         `Remarks: ${showText(item.remarks)}`,
@@ -330,4 +363,136 @@ export function relapseSummary(record: RelapseRecord) {
     death: record.death,
     remarks: record.remarks,
   };
+}
+
+function parseIsoDate(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+  }
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+
+function wholeMonths(start?: string, end?: string) {
+  if (!start || !end) return undefined;
+  const from = parseIsoDate(start);
+  const to = parseIsoDate(end);
+  if (!from || !to) return undefined;
+  let months =
+    (to.getFullYear() - from.getFullYear()) * 12 +
+    (to.getMonth() - from.getMonth());
+  if (to.getDate() < from.getDate()) months -= 1;
+  return Math.max(0, months);
+}
+
+export function formatMonthSpan(months?: number) {
+  if (months === undefined || Number.isNaN(months)) return "";
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const parts: string[] = [];
+  if (years) parts.push(`${years} year${years === 1 ? "" : "s"}`);
+  if (rest || !years) parts.push(`${rest} month${rest === 1 ? "" : "s"}`);
+  return parts.join(" ");
+}
+
+export function ibdRelativeToPregnancy(
+  diagnosisDate?: string,
+  pregnancyYear?: number,
+) {
+  if (!diagnosisDate || pregnancyYear === undefined) return "";
+  const year = Number(diagnosisDate.slice(0, 4));
+  if (!Number.isFinite(year)) return "";
+  if (year < pregnancyYear) return "Before pregnancy";
+  if (year > pregnancyYear) return "After pregnancy";
+  return "Same year as pregnancy";
+}
+
+export type FamilyHistoryReportRow = {
+  id: string;
+  name: string;
+  gender: string;
+  familyHistory: string;
+  diagnosisDate: string;
+  pregnancyNumber: string | number;
+  pregnancyYear: string | number;
+  ibdRelativeToPregnancy: string;
+  activity: string;
+  courseDuringPregnancy: string;
+  courseAfterYear1: string;
+  courseAfterYear2: string;
+};
+
+export function familyHistoryReportRows(
+  entries: PatientReportEntry[],
+): FamilyHistoryReportRow[] {
+  return entries.flatMap((entry) => {
+    const shared = {
+      id: entry.patient.id,
+      name: entry.patient.name,
+      gender: entry.patient.gender,
+      familyHistory: entry.patient.familyHistory ? "Yes" : "No",
+      diagnosisDate: entry.patient.diagnosisDate,
+    };
+    if (!entry.pregnancies.length) {
+      return [
+        {
+          ...shared,
+          pregnancyNumber: "",
+          pregnancyYear: "",
+          ibdRelativeToPregnancy: "",
+          activity: "",
+          courseDuringPregnancy: "",
+          courseAfterYear1: "",
+          courseAfterYear2: "",
+        },
+      ];
+    }
+    return entry.pregnancies.map((record) => {
+      const item = pregnancySummary(record);
+      return {
+        ...shared,
+        pregnancyNumber: item.number ?? "",
+        pregnancyYear: item.year ?? "",
+        ibdRelativeToPregnancy: ibdRelativeToPregnancy(
+          entry.patient.diagnosisDate,
+          item.year,
+        ),
+        activity: item.activity ?? "",
+        courseDuringPregnancy: item.course ?? "",
+        courseAfterYear1: item.courseAfterYear1 ?? "",
+        courseAfterYear2: item.courseAfterYear2 ?? "",
+      };
+    });
+  });
+}
+
+export function firstLastLabs(labs: LaboratoryResult[]) {
+  const sorted = [...labs].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) || a.testName.localeCompare(b.testName),
+  );
+  if (!sorted.length) return [];
+  const firstDate = sorted[0].date;
+  const lastDate = sorted[sorted.length - 1].date;
+  const tagged = (which: "First" | "Last" | "Only", date: string) =>
+    sorted
+      .filter((record) => record.date === date)
+      .map((record) => ({ which, record }));
+  if (firstDate === lastDate) return tagged("Only", firstDate);
+  return [...tagged("First", firstDate), ...tagged("Last", lastDate)];
+}
+
+export function labResultText(record: LaboratoryResult) {
+  if (record.resultText) return record.resultText;
+  if (record.resultNumeric !== undefined) return record.resultNumeric;
+  if (record.value !== undefined) return record.value;
+  return "";
+}
+
+export function labTestLabel(record: LaboratoryResult) {
+  if (record.testName === "Other" && record.otherTestName) {
+    return record.otherTestName;
+  }
+  return record.testName;
 }

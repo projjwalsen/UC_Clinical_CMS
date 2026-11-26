@@ -152,6 +152,7 @@ type DrawerPrefill = {
   courseOfDisease?: CourseOfDiseaseRecord;
   diseaseCategorization?: DiseaseCategorizationRecord;
   pregnancyRecords?: PregnancyRecord[];
+  pregnancyFocusId?: string;
   surgery?: SurgeryRecord;
 };
 
@@ -573,6 +574,73 @@ export function PatientProfile({
   const openEditEndoscopy = (row: EndoscopyRecord) => {
     setDrawerPrefill({ endoscopy: row });
     setDrawer("endoscopies");
+  };
+
+  const recordsInGroup = <T extends { date: string; visitId?: string }>(
+    rows: T[],
+    row: T,
+  ) => rows.filter((item) => assessmentGroupKey(item) === assessmentGroupKey(row));
+
+  const openEditPregnancy = (recordId?: string) => {
+    setDrawerPrefill(recordId ? { pregnancyFocusId: recordId } : null);
+    setDrawer("pregnancies");
+  };
+
+  const openEditEims = (row: EIMRecord) => {
+    setDrawerPrefill({
+      eimRecords: recordsInGroup(related.eims as EIMRecord[], row),
+    });
+    setDrawer("eims");
+  };
+
+  const openEditLabs = (row: LaboratoryResult) => {
+    setDrawerPrefill({
+      labRecords: recordsInGroup(related.labs as LaboratoryResult[], row),
+    });
+    setDrawer("labs");
+  };
+
+  const openEditHistopathology = (row: HistopathologyRecord) => {
+    setDrawerPrefill({
+      histopathology: recordsInGroup(
+        related.histopathology as HistopathologyRecord[],
+        row,
+      ),
+    });
+    setDrawer("histopathology");
+  };
+
+  const openEditImaging = (row: ImagingRecord) => {
+    setDrawerPrefill({ imaging: row });
+    setDrawer("imaging");
+  };
+
+  const openEditMedication = (row: MedicationRecord) => {
+    const group = (related.medications as MedicationRecord[]).filter((item) =>
+      row.visitId ? item.visitId === row.visitId : item.id === row.id,
+    );
+    setDrawerPrefill({ medicationRecords: group });
+    setDrawer("medications");
+  };
+
+  const openEditOffspring = (row: OffspringRecord) => {
+    setDrawerPrefill({ offspring: row });
+    setDrawer("offspring");
+  };
+
+  const openEditRelapse = (row: RelapseRecord) => {
+    setDrawerPrefill({ relapse: row });
+    setDrawer("relapses");
+  };
+
+  const openEditIpaa = (row: IPAARecord) => {
+    setDrawerPrefill({ ipaa: row });
+    setDrawer("ipaa");
+  };
+
+  const openEditPouchoscopy = (row: PouchoscopyRecord) => {
+    setDrawerPrefill({ pouchoscopy: row });
+    setDrawer("pouchoscopies");
   };
 
   const actionsHeader = (
@@ -1007,27 +1075,36 @@ export function PatientProfile({
                 ) : (
                   <div className="space-y-6">
                     {lastOffspring && (
-                      <dl className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm sm:grid-cols-3">
-                        {[
-                          ["Total offspring", lastOffspring.totalOffspring],
-                          [
-                            "After disease onset",
-                            lastOffspring.offspringSinceIbdOnset,
-                          ],
-                          ["Pregnancies", lastOffspring.numberOfPregnancies],
-                        ].map(([label, value]) => (
-                          <div key={String(label)}>
-                            <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                              {label}
-                            </dt>
-                            <dd className="mt-1 font-semibold text-slate-800">
-                              {value === undefined || value === ""
-                                ? "—"
-                                : String(value)}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                        <dl className="grid flex-1 gap-3 text-sm sm:grid-cols-3">
+                          {[
+                            ["Total offspring", lastOffspring.totalOffspring],
+                            [
+                              "After disease onset",
+                              lastOffspring.offspringSinceIbdOnset,
+                            ],
+                            ["Pregnancies", lastOffspring.numberOfPregnancies],
+                          ].map(([label, value]) => (
+                            <div key={String(label)}>
+                              <dt className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                                {label}
+                              </dt>
+                              <dd className="mt-1 font-semibold text-slate-800">
+                                {value === undefined || value === ""
+                                  ? "—"
+                                  : String(value)}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <RecordRowActions
+                          onEdit={() => openEditPregnancy()}
+                          onDelete={() =>
+                            handleDeleteRecord("offspring", lastOffspring.id)
+                          }
+                          deleteLabel="Delete the mother summary?"
+                        />
+                      </div>
                     )}
                     {!related.pregnancies.length ? (
                       <p className="text-sm text-slate-500">
@@ -1043,6 +1120,7 @@ export function PatientProfile({
                               {label}
                             </th>
                           ))}
+                          {actionsHeader}
                         </tr>
                       </thead>
                       <tbody>
@@ -1074,6 +1152,14 @@ export function PatientProfile({
                                             )}
                                 </td>
                               ))}
+                              <td className="px-4 py-3 text-right">
+                                <RecordRowActions
+                                  onEdit={() => openEditPregnancy(row.id)}
+                                  onDelete={() =>
+                                    handleDeleteRecord("pregnancies", row.id)
+                                  }
+                                />
+                              </td>
                             </tr>
                           ),
                         )}
@@ -1198,6 +1284,7 @@ export function PatientProfile({
                               {label}
                             </th>
                           ))}
+                          {actionsHeader}
                         </tr>
                       </thead>
                       <tbody>
@@ -1211,6 +1298,14 @@ export function PatientProfile({
                                 {String(row[key] ?? "—")}
                               </td>
                             ))}
+                            <td className="px-4 py-3 text-right">
+                              <RecordRowActions
+                                onEdit={() => openEditOffspring(row)}
+                                onDelete={() =>
+                                  handleDeleteRecord("offspring", row.id)
+                                }
+                              />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1233,6 +1328,7 @@ export function PatientProfile({
                               {label}
                             </th>
                           ))}
+                          {actionsHeader}
                         </tr>
                       </thead>
                       <tbody>
@@ -1257,6 +1353,14 @@ export function PatientProfile({
                                           )}
                               </td>
                             ))}
+                            <td className="px-4 py-3 text-right">
+                              <RecordRowActions
+                                onEdit={() => openEditRelapse(row)}
+                                onDelete={() =>
+                                  handleDeleteRecord("relapses", row.id)
+                                }
+                              />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1279,6 +1383,7 @@ export function PatientProfile({
                               {label}
                             </th>
                           ))}
+                          {actionsHeader}
                         </tr>
                       </thead>
                       <tbody>
@@ -1296,6 +1401,14 @@ export function PatientProfile({
                                     : String(row[key as keyof IPAARecord] ?? "—")}
                               </td>
                             ))}
+                            <td className="px-4 py-3 text-right">
+                              <RecordRowActions
+                                onEdit={() => openEditIpaa(row)}
+                                onDelete={() =>
+                                  handleDeleteRecord("ipaa", row.id)
+                                }
+                              />
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1318,6 +1431,7 @@ export function PatientProfile({
                               {label}
                             </th>
                           ))}
+                          {actionsHeader}
                         </tr>
                       </thead>
                       <tbody>
@@ -1341,6 +1455,14 @@ export function PatientProfile({
                                         )}
                                 </td>
                               ))}
+                              <td className="px-4 py-3 text-right">
+                                <RecordRowActions
+                                  onEdit={() => openEditPouchoscopy(row)}
+                                  onDelete={() =>
+                                    handleDeleteRecord("pouchoscopies", row.id)
+                                  }
+                                />
+                              </td>
                             </tr>
                           ))}
                       </tbody>
@@ -1451,6 +1573,7 @@ export function PatientProfile({
                             {label}
                           </th>
                         ))}
+                        {actionsHeader}
                       </tr>
                     </thead>
                     <tbody>
@@ -1468,6 +1591,12 @@ export function PatientProfile({
                                   : String(row[key] ?? "—")}
                             </td>
                           ))}
+                          <td className="px-4 py-3 text-right">
+                            <RecordRowActions
+                              onEdit={() => openEditEims(row)}
+                              onDelete={() => handleDeleteRecord("eims", row.id)}
+                            />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1483,6 +1612,7 @@ export function PatientProfile({
                             {label}
                           </th>
                         ))}
+                        {actionsHeader}
                       </tr>
                     </thead>
                     <tbody>
@@ -1502,6 +1632,12 @@ export function PatientProfile({
                                     : String(row[key as keyof LaboratoryResult] ?? "—")}
                             </td>
                           ))}
+                          <td className="px-4 py-3 text-right">
+                            <RecordRowActions
+                              onEdit={() => openEditLabs(row)}
+                              onDelete={() => handleDeleteRecord("labs", row.id)}
+                            />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1517,6 +1653,7 @@ export function PatientProfile({
                             {label}
                           </th>
                         ))}
+                        {actionsHeader}
                       </tr>
                     </thead>
                     <tbody>
@@ -1538,6 +1675,14 @@ export function PatientProfile({
                                       )}
                               </td>
                             ))}
+                            <td className="px-4 py-3 text-right">
+                              <RecordRowActions
+                                onEdit={() => openEditMedication(row)}
+                                onDelete={() =>
+                                  handleDeleteRecord("medications", row.id)
+                                }
+                              />
+                            </td>
                           </tr>
                         ),
                       )}
@@ -1600,6 +1745,7 @@ export function PatientProfile({
                             {label}
                           </th>
                         ))}
+                        {actionsHeader}
                       </tr>
                     </thead>
                     <tbody>
@@ -1625,6 +1771,14 @@ export function PatientProfile({
                                         )}
                               </td>
                             ))}
+                            <td className="px-4 py-3 text-right">
+                              <RecordRowActions
+                                onEdit={() => openEditHistopathology(row)}
+                                onDelete={() =>
+                                  handleDeleteRecord("histopathology", row.id)
+                                }
+                              />
+                            </td>
                           </tr>
                         ),
                       )}
@@ -1641,6 +1795,7 @@ export function PatientProfile({
                             {label}
                           </th>
                         ))}
+                        {actionsHeader}
                       </tr>
                     </thead>
                     <tbody>
@@ -1656,6 +1811,14 @@ export function PatientProfile({
                                 : String(row[key] ?? "—")}
                             </td>
                           ))}
+                          <td className="px-4 py-3 text-right">
+                            <RecordRowActions
+                              onEdit={() => openEditImaging(row)}
+                              onDelete={() =>
+                                handleDeleteRecord("imaging", row.id)
+                              }
+                            />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1859,7 +2022,9 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Extra-intestinal features
                     </p>
-                    <h2 className="text-lg font-bold">Add EIM assessment</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.eimRecords ? "Edit" : "Add"} EIM assessment
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -1870,9 +2035,13 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <EimForm
+                  key={drawerPrefill?.eimRecords?.[0]?.id ?? "new-eim"}
                   patientId={patientId}
                   visits={related.visits as Visit[]}
-                  lastAssessment={lastEimAssessment}
+                  lastAssessment={
+                    drawerPrefill?.eimRecords ? null : lastEimAssessment
+                  }
+                  editingRecords={drawerPrefill?.eimRecords ?? null}
                   onCancel={() => closeDrawer()}
                   onSave={(r) => saveEims(r, false)}
                   onSaveAndContinue={(r) => saveEims(r, true)}
@@ -1886,7 +2055,10 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Lab investigations
                     </p>
-                    <h2 className="text-lg font-bold">Add laboratory results</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.labRecords ? "Edit" : "Add"} laboratory
+                      results
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -1897,8 +2069,10 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <LabForm
+                  key={drawerPrefill?.labRecords?.[0]?.id ?? "new-lab"}
                   patientId={patientId}
                   visits={related.visits as Visit[]}
+                  initialRecords={drawerPrefill?.labRecords ?? null}
                   onCancel={() => closeDrawer()}
                   onSave={(r) => saveLabs(r, false)}
                   onSaveAndContinue={(r) => saveLabs(r, true)}
@@ -1941,7 +2115,10 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Histopathology examination
                     </p>
-                    <h2 className="text-lg font-bold">Add histopathology</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.histopathology ? "Edit" : "Add"}{" "}
+                      histopathology
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -1952,6 +2129,7 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <HistopathologyForm
+                  key={drawerPrefill?.histopathology?.[0]?.id ?? "new-hist"}
                   patientId={patientId}
                   visits={related.visits as Visit[]}
                   initialRecords={drawerPrefill?.histopathology ?? null}
@@ -1968,7 +2146,9 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Radiological investigations
                     </p>
-                    <h2 className="text-lg font-bold">Add imaging</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.imaging ? "Edit" : "Add"} imaging
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -1979,8 +2159,10 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <ImagingForm
+                  key={drawerPrefill?.imaging?.id ?? "new-imaging"}
                   patientId={patientId}
                   visits={related.visits as Visit[]}
+                  editingRecord={drawerPrefill?.imaging ?? null}
                   onCancel={() => closeDrawer()}
                   onSave={(r) => saveImaging(r, false)}
                   onSaveAndContinue={(r) => saveImaging(r, true)}
@@ -1994,7 +2176,10 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Medication history
                     </p>
-                    <h2 className="text-lg font-bold">Add medications</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.medicationRecords ? "Edit" : "Add"}{" "}
+                      medications
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -2005,8 +2190,10 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <MedicationForm
+                  key={drawerPrefill?.medicationRecords?.[0]?.id ?? "new-med"}
                   patientId={patientId}
                   visits={related.visits as Visit[]}
+                  initialRecords={drawerPrefill?.medicationRecords ?? null}
                   onCancel={() => closeDrawer()}
                   onSave={(r) => saveMedications(r, false)}
                   onSaveAndContinue={(r) => saveMedications(r, true)}
@@ -2031,9 +2218,11 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <PregnancyForm
+                  key={drawerPrefill?.pregnancyFocusId ?? "pregnancy"}
                   patientId={patientId}
                   existingRecords={related.pregnancies as PregnancyRecord[]}
                   motherRecord={lastOffspring}
+                  focusRecordId={drawerPrefill?.pregnancyFocusId}
                   onCancel={() => closeDrawer()}
                   onSave={(records, mother) =>
                     savePregnancy(records, false, mother)
@@ -2110,7 +2299,8 @@ export function PatientProfile({
                       {offspringTabLabel(patient.gender)}
                     </p>
                     <h2 className="text-lg font-bold">
-                      Add {offspringTabLabel(patient.gender).toLowerCase()}
+                      {drawerPrefill?.offspring ? "Edit" : "Add"}{" "}
+                      {offspringTabLabel(patient.gender).toLowerCase()}
                     </h2>
                   </div>
                   <Button
@@ -2139,7 +2329,9 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Relapse events
                     </p>
-                    <h2 className="text-lg font-bold">Add relapse</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.relapse ? "Edit" : "Add"} relapse
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -2166,7 +2358,9 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Surgery
                     </p>
-                    <h2 className="text-lg font-bold">Add surgery</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.surgery ? "Edit" : "Add"} surgery
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -2193,7 +2387,9 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Post-IPAA follow-up
                     </p>
-                    <h2 className="text-lg font-bold">Add IPAA follow-up</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.ipaa ? "Edit" : "Add"} IPAA follow-up
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"
@@ -2204,8 +2400,10 @@ export function PatientProfile({
                   </Button>
                 </div>
                 <IpaaForm
+                  key={drawerPrefill?.ipaa?.id ?? "new-ipaa"}
                   patientId={patientId}
                   visits={related.visits as Visit[]}
+                  editingRecord={drawerPrefill?.ipaa ?? null}
                   onCancel={() => closeDrawer()}
                   onSave={(r) => saveIpaa(r, false)}
                   onSaveAndContinue={(r) => saveIpaa(r, true)}
@@ -2219,7 +2417,9 @@ export function PatientProfile({
                     <p className="text-xs font-bold uppercase tracking-wide text-teal-700">
                       Pouchoscopy
                     </p>
-                    <h2 className="text-lg font-bold">Add pouchoscopy</h2>
+                    <h2 className="text-lg font-bold">
+                      {drawerPrefill?.pouchoscopy ? "Edit" : "Add"} pouchoscopy
+                    </h2>
                   </div>
                   <Button
                     variant="ghost"

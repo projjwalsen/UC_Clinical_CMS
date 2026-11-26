@@ -9,6 +9,7 @@ import { getLabTestReference } from "@/data/lab-reference-ranges";
 import {
   applyTestDefaults,
   buildLabFormState,
+  buildLabFormStateFromRecords,
   emptyLabRow,
   labFormToRecords,
   type LabFormState,
@@ -53,6 +54,7 @@ function applyRowPatch(row: LabRowState, patch: Partial<LabRowState>): LabRowSta
 export function LabForm({
   patientId,
   visits,
+  initialRecords,
   onCancel,
   onSave,
   onSaveAndContinue,
@@ -60,6 +62,7 @@ export function LabForm({
 }: {
   patientId: string;
   visits: Visit[];
+  initialRecords?: LaboratoryResult[] | null;
   onCancel: () => void;
   onSave: (records: LaboratoryResult[]) => void;
   onSaveAndContinue?: (records: LaboratoryResult[]) => void;
@@ -67,7 +70,9 @@ export function LabForm({
 }) {
   const defaultVisitId = visits[0]?.id ?? "";
   const [form, setForm] = useState<LabFormState>(() =>
-    buildLabFormState(defaultVisitId),
+    initialRecords?.length
+      ? buildLabFormStateFromRecords(initialRecords, defaultVisitId)
+      : buildLabFormState(defaultVisitId),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const batchId = useMemo(() => `LAB-${patientId}-${Date.now()}`, [patientId]);

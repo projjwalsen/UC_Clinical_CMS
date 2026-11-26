@@ -45,6 +45,26 @@ export function buildIpaaFormState(
   };
 }
 
+export function ipaaRecordToFormState(record: IPAARecord): IpaaFormState {
+  const text = (value?: string | number) =>
+    value === undefined || value === null ? "" : String(value);
+  return {
+    date: record.date,
+    visitId: record.visitId,
+    pouchType: record.pouchType ?? "",
+    daytimeContinence: record.daytimeContinence ?? "",
+    stoolFrequencyDay: text(record.stoolFrequencyDay),
+    stoolFrequencyNight: text(record.stoolFrequencyNight),
+    nighttimeContinence: record.nighttimeContinence ?? "",
+    bloodInStool: record.bloodInStool ?? "",
+    incontinence: record.incontinence ?? record.continence ?? "",
+    stoolFlatusDistinction: record.stoolFlatusDistinction ?? "",
+    antimotilityAgents: record.antimotilityAgents ?? "",
+    treatment: record.treatment ?? "",
+    remarks: record.remarks ?? "",
+  };
+}
+
 export function ipaaFormToRecord(
   form: IpaaFormState,
   patientId: string,

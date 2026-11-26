@@ -204,12 +204,6 @@ function PregnancyPanel({
             ))}
           </Select>
         </Field>
-      </SubSection>
-
-      <SubSection
-        title="Infant outcomes"
-        description="Follow-up course and infant birth details."
-      >
         <Field label="Course after year 1">
           <Select
             className="w-full"
@@ -234,16 +228,9 @@ function PregnancyPanel({
             ))}
           </Select>
         </Field>
-        <Field label="Infant birth year">
-          <Input
-            type="number"
-            min={1900}
-            max={2100}
-            step={1}
-            value={row.infantBirthYear}
-            onChange={(e) => onChange({ infantBirthYear: e.target.value })}
-          />
-        </Field>
+      </SubSection>
+
+      <SubSection title="Infant outcomes" description="Infant birth details.">
         <Field label="Infant birth weight (kg)">
           <Input
             type="number"
@@ -258,7 +245,13 @@ function PregnancyPanel({
             className="w-full"
             value={row.congenitalMalformation}
             onChange={(e) =>
-              onChange({ congenitalMalformation: e.target.value })
+              onChange({
+                congenitalMalformation: e.target.value,
+                congenitalMalformationDetail:
+                  e.target.value === "Yes"
+                    ? row.congenitalMalformationDetail
+                    : "",
+              })
             }
           >
             <option value="">Select</option>
@@ -267,6 +260,17 @@ function PregnancyPanel({
             ))}
           </Select>
         </Field>
+        {row.congenitalMalformation === "Yes" && (
+          <Field label="Specify congenital malformation">
+            <Input
+              value={row.congenitalMalformationDetail}
+              onChange={(e) =>
+                onChange({ congenitalMalformationDetail: e.target.value })
+              }
+              placeholder="Describe the malformation"
+            />
+          </Field>
+        )}
         <Field label="Infant low birth weight">
           <Select
             className="w-full"
@@ -308,6 +312,7 @@ export function PregnancyForm({
   patientId,
   existingRecords,
   motherRecord,
+  focusRecordId,
   onCancel,
   onSave,
   onSaveAndContinue,
@@ -317,6 +322,8 @@ export function PregnancyForm({
   existingRecords: PregnancyRecord[];
   /** When set, the female offspring summary is saved with the pregnancies. */
   motherRecord?: OffspringRecord | null;
+  /** Pregnancy row to expand when the form opens. */
+  focusRecordId?: string | null;
   onCancel: () => void;
   onSave: (
     records: PregnancyRecord[],
@@ -341,9 +348,13 @@ export function PregnancyForm({
         )
       : buildPregnancyFormState(existingRecords, 1).rows,
   }));
-  const [openRows, setOpenRows] = useState<Set<string>>(
-    () => new Set(form.rows[0] ? [form.rows[0].id] : []),
-  );
+  const [openRows, setOpenRows] = useState<Set<string>>(() => {
+    const focus =
+      focusRecordId && form.rows.some((row) => row.id === focusRecordId)
+        ? focusRecordId
+        : form.rows[0]?.id;
+    return new Set(focus ? [focus] : []);
+  });
   const [mother, setMother] = useState<OffspringFormState>(() => {
     const state = buildOffspringFormState(motherRecord);
     if (!includeMotherSummary) return state;

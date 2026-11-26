@@ -11,6 +11,7 @@ import {
   buildIpaaFormState,
   computeTotalStoolFrequency,
   ipaaFormToRecord,
+  ipaaRecordToFormState,
   type IpaaFormState,
 } from "@/lib/ipaa-utils";
 import { Button, Field, Input, Select, Textarea } from "@/components/ui/core";
@@ -21,6 +22,7 @@ const YES_NO_OPTIONS = YES_NO.filter((value) => value !== "Not known");
 export function IpaaForm({
   patientId,
   visits,
+  editingRecord,
   onCancel,
   onSave,
   onSaveAndContinue,
@@ -28,14 +30,20 @@ export function IpaaForm({
 }: {
   patientId: string;
   visits: Visit[];
+  editingRecord?: IPAARecord | null;
   onCancel: () => void;
   onSave: (record: IPAARecord) => void;
   onSaveAndContinue?: (record: IPAARecord) => void;
   continueHint?: string | null;
 }) {
   const defaultVisitId = visits[0]?.id ?? "";
+  const [recordId] = useState(
+    () => editingRecord?.id ?? `IPAA-${patientId}-${Date.now()}`,
+  );
   const [form, setForm] = useState<IpaaFormState>(() =>
-    buildIpaaFormState(defaultVisitId),
+    editingRecord
+      ? ipaaRecordToFormState(editingRecord)
+      : buildIpaaFormState(defaultVisitId),
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -62,11 +70,7 @@ export function IpaaForm({
 
   const submit = (andContinue = false) => {
     if (!validate()) return;
-    const record = ipaaFormToRecord(
-      form,
-      patientId,
-      `IPAA-${patientId}-${Date.now()}`,
-    );
+    const record = ipaaFormToRecord(form, patientId, recordId);
     if (andContinue && onSaveAndContinue) onSaveAndContinue(record);
     else onSave(record);
   };
