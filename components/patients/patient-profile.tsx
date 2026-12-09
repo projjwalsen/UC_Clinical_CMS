@@ -46,6 +46,7 @@ import type {
 } from "@/types/clinical";
 import { SectionDataChecklist } from "@/components/patients/section-data-checklist";
 import { RecordRowActions } from "@/components/patients/record-row-actions";
+import { courseOptionLabel } from "@/lib/course-of-disease-utils";
 import { buildPatientSectionStatus } from "@/lib/patient-section-status";
 import {
   assessmentGroupKey,
@@ -1196,7 +1197,7 @@ export function PatientProfile({
                                 key={label}
                                 className="max-w-56 px-4 py-3 text-slate-600"
                               >
-                                {String(row[key] || "—")}
+                                {courseOptionLabel(row[key])}
                               </td>
                             ))}
                             <td className="px-4 py-3 text-right">

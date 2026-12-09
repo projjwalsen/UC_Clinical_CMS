@@ -9,18 +9,32 @@ export type CourseOfDiseaseFormState = {
   colectomyAtFirstRelapse: string;
 };
 
+export function courseOptionChecked(value?: string) {
+  const text = value?.trim() ?? "";
+  if (!text || /^no$/i.test(text)) return false;
+  return true;
+}
+
+export function courseOptionLabel(value?: string) {
+  if (value === undefined || value === null || value.trim() === "") return "—";
+  return courseOptionChecked(value) ? "Yes" : "No";
+}
+
 export function courseRecordToFormState(
   record?: CourseOfDiseaseRecord | null,
 ): CourseOfDiseaseFormState {
+  const flag = (value?: string) => (courseOptionChecked(value) ? "Yes" : "No");
   return {
-    singleEpisodeProlongedRemission:
-      record?.singleEpisodeProlongedRemission ?? "",
-    chronicContinuousActive: record?.chronicContinuousActive ?? "",
-    relapsingRemitting: record?.relapsingRemitting ?? "",
-    severityIncreaseAfterLowActivity:
-      record?.severityIncreaseAfterLowActivity ?? "",
-    fulminantEarlyColectomy: record?.fulminantEarlyColectomy ?? "",
-    colectomyAtFirstRelapse: record?.colectomyAtFirstRelapse ?? "",
+    singleEpisodeProlongedRemission: flag(
+      record?.singleEpisodeProlongedRemission,
+    ),
+    chronicContinuousActive: flag(record?.chronicContinuousActive),
+    relapsingRemitting: flag(record?.relapsingRemitting),
+    severityIncreaseAfterLowActivity: flag(
+      record?.severityIncreaseAfterLowActivity,
+    ),
+    fulminantEarlyColectomy: flag(record?.fulminantEarlyColectomy),
+    colectomyAtFirstRelapse: flag(record?.colectomyAtFirstRelapse),
   };
 }
 
@@ -29,17 +43,17 @@ export function courseFormToRecord(
   patientId: string,
   id: string,
 ): CourseOfDiseaseRecord {
-  const text = (value: string) => value.trim() || undefined;
+  const flag = (value: string) => (value === "Yes" ? "Yes" : "No");
   return {
     id,
     patientId,
-    singleEpisodeProlongedRemission: text(form.singleEpisodeProlongedRemission),
-    chronicContinuousActive: text(form.chronicContinuousActive),
-    relapsingRemitting: text(form.relapsingRemitting),
-    severityIncreaseAfterLowActivity: text(
+    singleEpisodeProlongedRemission: flag(form.singleEpisodeProlongedRemission),
+    chronicContinuousActive: flag(form.chronicContinuousActive),
+    relapsingRemitting: flag(form.relapsingRemitting),
+    severityIncreaseAfterLowActivity: flag(
       form.severityIncreaseAfterLowActivity,
     ),
-    fulminantEarlyColectomy: text(form.fulminantEarlyColectomy),
-    colectomyAtFirstRelapse: form.colectomyAtFirstRelapse || undefined,
+    fulminantEarlyColectomy: flag(form.fulminantEarlyColectomy),
+    colectomyAtFirstRelapse: flag(form.colectomyAtFirstRelapse),
   };
 }

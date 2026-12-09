@@ -492,11 +492,11 @@ export const seedRecords: ClinicalRecords = {
   courseOfDisease: seedPatients.map((p, i) => ({
     id: `COD-${i}`,
     patientId: p.id,
-    singleEpisodeProlongedRemission: i % 3 === 0 ? "Yes — 2 years" : "",
-    chronicContinuousActive: i % 3 === 1 ? "Ongoing" : "",
-    relapsingRemitting: i % 3 === 2 ? "Intermittent flares" : "",
-    severityIncreaseAfterLowActivity: i % 4 === 0 ? "After 1 year" : "",
-    fulminantEarlyColectomy: i % 5 === 0 ? "No" : "",
+    singleEpisodeProlongedRemission: i % 3 === 0 ? "Yes" : "No",
+    chronicContinuousActive: i % 3 === 1 ? "Yes" : "No",
+    relapsingRemitting: i % 3 === 2 ? "Yes" : "No",
+    severityIncreaseAfterLowActivity: i % 4 === 0 ? "Yes" : "No",
+    fulminantEarlyColectomy: i % 5 === 1 ? "Yes" : "No",
     colectomyAtFirstRelapse: i % 4 === 0 ? "Yes" : "No",
   })),
   diseaseCategorization: seedPatients.map((p, i) => ({
