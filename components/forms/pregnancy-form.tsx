@@ -75,17 +75,6 @@ function PregnancyPanel({
             onChange={(e) => onChange({ pregnancyYear: e.target.value })}
           />
         </Field>
-        <Field label="Pregnancy month">
-          <Input
-            type="number"
-            min={1}
-            max={12}
-            step={1}
-            value={row.pregnancyMonth}
-            onChange={(e) => onChange({ pregnancyMonth: e.target.value })}
-            placeholder="1–12"
-          />
-        </Field>
         <Field label="Duration (weeks)">
           <Input
             type="number"
@@ -171,32 +160,6 @@ function PregnancyPanel({
             className="w-full"
             value={row.forcepsDelivery}
             onChange={(e) => onChange({ forcepsDelivery: e.target.value })}
-          >
-            <option value="">Select</option>
-            {YES_NO_OPTIONS.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Maternal low birth weight">
-          <Select
-            className="w-full"
-            value={row.maternalLowBirthWeightFlag}
-            onChange={(e) =>
-              onChange({ maternalLowBirthWeightFlag: e.target.value })
-            }
-          >
-            <option value="">Select</option>
-            {YES_NO_OPTIONS.map((value) => (
-              <option key={value}>{value}</option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Maternal SGA">
-          <Select
-            className="w-full"
-            value={row.maternalSgaFlag}
-            onChange={(e) => onChange({ maternalSgaFlag: e.target.value })}
           >
             <option value="">Select</option>
             {YES_NO_OPTIONS.map((value) => (

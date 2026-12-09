@@ -354,7 +354,9 @@ export const seedRecords: ClinicalRecords = {
         pregnancyYear: year,
         pregnancyMonth: 1 + ((i + n) % 12),
         durationWeeks: premature ? 34 : 38,
-        activityAtConception: n % 2 ? "Partially active" : "Remission",
+        activityAtConception: (["Mild", "Moderate", "Severe"] as const)[
+          (i + n) % 3
+        ],
         courseDuringPregnancy: n % 2
           ? "Active at onset then entered remission"
           : "Remained in remission",

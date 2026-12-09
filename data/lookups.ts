@@ -35,11 +35,7 @@ export const MONTREAL_SEVERITY = ["S0", "S1", "S2", "S3"] as const;
 export const MEDICATION_ROUTES = ["Oral", "IV", "Subcutaneous", "Other"] as const;
 export const MEDICATION_STATUS = ["Current", "Completed", "Stopped"] as const;
 
-export const DISEASE_ACTIVITY = [
-  "Remission",
-  "Partially active",
-  "Active",
-] as const;
+export const DISEASE_ACTIVITY = ["Mild", "Moderate", "Severe"] as const;
 
 export const PREGNANCY_COURSE = [
   "Remained in remission",
